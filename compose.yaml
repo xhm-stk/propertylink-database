@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: propertylink_db
+      POSTGRES_USER: postgres
+      # Local demo database only.
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d propertylink_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/propertylink_db?schema=public
+      APP_URL: http://localhost:${WEB_PORT:-3000}
+      UPLOAD_DIRECTORY: /app/.uploads
+      # Shows the registration OTP on screen instead of sending an SMS.
+      REGISTRATION_OTP_MODE: demo
+      # Password for every demo account created by the seed.
+      SEED_PASSWORD: ${SEED_PASSWORD:-Demo@2026}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - uploads_data:/app/.uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  uploads_data:

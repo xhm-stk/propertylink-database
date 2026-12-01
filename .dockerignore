@@ -1,0 +1,10 @@
+.git
+node_modules
+.next
+.next-dev
+.uploads
+.env
+.env.*
+!.env.example
+sql
+*.log
